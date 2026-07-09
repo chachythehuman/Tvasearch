@@ -53,6 +53,8 @@ export default function TvaTerminalPage() {
   
   // Terminal inputs and query results
   const [query, setQuery] = useState<string>("");
+  const [lastQuery, setLastQuery] = useState<string>("");
+  const [lastResult, setLastResult] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [result, setResult] = useState<string>("");
   const [usedAttempt, setUsedAttempt] = useState<"A" | "B" | null>(null);
@@ -123,10 +125,12 @@ export default function TvaTerminalPage() {
     }
   };
 
-  // Clear Terminal and state
-  const handleClear = () => {
+  // Clear Terminal and state completely (Reset)
+  const handleReset = () => {
     if (soundEnabled) playClick();
     setQuery("");
+    setLastQuery("");
+    setLastResult("");
     setResult("");
     setDisplayText("");
     setUsedAttempt(null);
@@ -135,6 +139,32 @@ export default function TvaTerminalPage() {
     setFallbackReason("");
     setDossierId("");
     setCopied(false);
+  };
+
+  // Clear just the current query input
+  const handleClearQuery = () => {
+    if (soundEnabled) playClick();
+    setQuery("");
+  };
+
+  // Save current result as a .txt file
+  const handleSaveTxt = () => {
+    if (soundEnabled) playClick();
+    if (!result) return;
+    
+    const textContent = `CONSULTA: ${lastQuery || query}\nRESULTADO:\n${result}\n\nEXPEDIENTE: ${dossierId || "STANDBY"}`;
+    const blob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    
+    const safeQuery = (lastQuery || query).replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30);
+    link.download = `${safeQuery || "TVA"}.consulta.txt`;
+    
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Copy result to clipboard
@@ -155,6 +185,8 @@ export default function TvaTerminalPage() {
     if (e) e.preventDefault();
     if (!query.trim() || loading) return;
 
+    const currentQuery = query.trim();
+
     setLoading(true);
     setResult("");
     setUsedAttempt(null);
@@ -173,13 +205,18 @@ export default function TvaTerminalPage() {
     }
 
     try {
+      let fullPrompt = currentQuery;
+      if (lastResult) {
+        fullPrompt = `[Contexto de consulta previa]\nPregunta anterior: ${lastQuery}\nRespuesta anterior: ${lastResult}\n\n[Consulta actual]\n${currentQuery}`;
+      }
+
       const response = await fetch("/api/temporal-query", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          prompt: query,
+          prompt: fullPrompt,
           forceFallback: force429, // Send testing flag to force 429
         }),
       });
@@ -188,6 +225,8 @@ export default function TvaTerminalPage() {
 
       if (data.success) {
         setResult(data.text);
+        setLastQuery(currentQuery);
+        setLastResult(data.text);
         setUsedAttempt(data.attempt);
         setSources(data.sources || []);
         if (data.attempt === "B") {
@@ -382,7 +421,7 @@ export default function TvaTerminalPage() {
             )}
           </form>
 
-          {/* HIGH POLISH CONTROL BUTTONS (BUSCAR, BORRAR, COPIAR) */}
+          {/* CONTROL BUTTONS (SEARCH, CLEAR, RESET) */}
           <div className="grid grid-cols-3 gap-2">
             {/* Buscar Button */}
             <button
@@ -403,16 +442,29 @@ export default function TvaTerminalPage() {
               Buscar
             </button>
 
-            {/* Borrar Button */}
+            {/* Borrar Input Button */}
             <button
               type="button"
-              onClick={handleClear}
+              onClick={handleClearQuery}
               className="py-2 px-3 rounded-lg border border-neutral-800 bg-black/30 hover:bg-neutral-800/60 active:scale-95 text-xs text-neutral-300 uppercase flex items-center justify-center gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Borrar
             </button>
 
+            {/* Reset Everything Button */}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="py-2 px-3 rounded-lg border border-red-900/40 bg-red-950/20 hover:bg-red-900/60 active:scale-95 text-xs text-red-400/80 uppercase flex items-center justify-center gap-1.5"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Reset
+            </button>
+          </div>
+
+          {/* SECONDARY CONTROL BUTTONS (COPIAR, GUARDAR) */}
+          <div className="grid grid-cols-2 gap-2">
             {/* Copiar Button */}
             <button
               type="button"
@@ -437,6 +489,21 @@ export default function TvaTerminalPage() {
                   Copiar
                 </>
               )}
+            </button>
+
+            {/* Guardar TXT Button */}
+            <button
+              type="button"
+              onClick={handleSaveTxt}
+              disabled={!result}
+              className={`py-2 px-3 rounded-lg border text-xs uppercase transition-all flex items-center justify-center gap-1.5 ${
+                !result
+                  ? "border-neutral-800 text-neutral-600 opacity-40 cursor-not-allowed"
+                  : "border-[#ffb000]/40 hover:border-[#ffb000] bg-black/30 text-neutral-200 active:scale-95"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              Guardar TXT
             </button>
           </div>
 

@@ -35,18 +35,18 @@ export async function POST(req: NextRequest) {
 
     const selectedInstructions = systemInstruction || defaultTvaInstructions;
 
-    // Simulate an Error 429 / Forced Fallback if requested from UI for testing
-    if (forceFallback === true) {
-      console.log("[TVA Console] SIMULANDO ERROR 429: Forzando activación del Intento B de respaldo.");
-      throw new Error("Simulated Quota Limit Exceeded (RESOURCE_EXHAUSTED / Code 429)");
-    }
-
     // --- INTENTO A ---
-    // Uses the latest model (gemini-2.5-flash) with Google Search Tool enabled.
+    // Uses the model gemini-3.5-flash with Google Search Tool enabled for higher free tier quotas.
     try {
-      console.log("[TVA API] Iniciando INTENTO A: gemini-2.5-flash + Google Search Tool.");
+      // Simulate an Error 429 / Forced Fallback if requested from UI for testing
+      if (forceFallback === true) {
+        console.log("[TVA Console] SIMULANDO ERROR 429: Forzando activación del Intento B de respaldo.");
+        throw new Error("Simulated Quota Limit Exceeded (RESOURCE_EXHAUSTED / Code 429)");
+      }
+
+      console.log("[TVA API] Iniciando INTENTO A: gemini-3.5-flash + Google Search Tool.");
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
           systemInstruction: selectedInstructions,
@@ -72,22 +72,22 @@ export async function POST(req: NextRequest) {
       });
 
     } catch (attemptAError: any) {
-      console.warn("[TVA API] Falló el INTENTO A con gemini-2.5-flash (Google Search Tool). Guardando reporte y activando plan de contingencia analógica.");
+      console.warn("[TVA API] Falló el INTENTO A con gemini-3.5-flash (Google Search Tool). Guardando reporte y activando plan de contingencia analógica.");
       console.error("[TVA API] Detalles del fallo A:", attemptAError?.message || attemptAError);
 
       const errorMessageText = attemptAError?.message || "Error desconocido";
 
       // --- INTENTO B (FALLBACK AUTOMÁTICO) ---
-      // Apunta directamente a 'gemini-2.0-flash' sin 'tools' o 'googleSearch'
+      // Apunta directamente a 'gemini-3.5-flash' sin 'tools' o 'googleSearch'
       try {
-        console.log("[TVA API] Iniciando INTENTO B (Respaldo Analógico): gemini-2.0-flash (Sin herramientas externas).");
+        console.log("[TVA API] Iniciando INTENTO B (Respaldo Analógico): gemini-3.5-flash (Sin herramientas externas).");
         
         const fallbackInstructions = 
           selectedInstructions + 
           "\n\n[DIRECTIVA DE EMERGENCIA TVA]: Comienza tu informe con una breve advertencia indicando que estás operando bajo el protocolo de respaldo cronológico analógico debido a saturación temporal de red.";
 
         const responseFallback = await ai.models.generateContent({
-          model: "gemini-2.0-flash",
+          model: "gemini-3.5-flash",
           contents: prompt,
           config: {
             systemInstruction: fallbackInstructions
