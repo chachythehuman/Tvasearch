@@ -1,4 +1,4 @@
-import type {Metadata} from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css'; // Global styles
 
@@ -17,6 +17,16 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'TVA Terminal Cronológico - Time Variance Authority',
   description: 'Consola retro-futurista de la TVA inspirada en Loki. Monitorea desvíos temporales, eventos Nexus y registros históricos.',
+  applicationName: 'TVA Terminal',
+  appleWebApp: {
+    capable: true,
+    title: 'TVA Terminal',
+    statusBarStyle: 'black-translucent',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#120c0a',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
