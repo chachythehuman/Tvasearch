@@ -1,0 +1,6 @@
+{
+  "name": "TVA Temporal Console",
+  "description": "Interactive retro-futuristic terminal inspired by the Loki Time Variance Authority, powered by Gemini with search grounding and automatic fallback resilience.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
