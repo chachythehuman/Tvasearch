@@ -364,7 +364,7 @@ export default function TvaTerminalPage() {
             </div>
             <div>
               <h1 className="text-sm font-black tracking-widest uppercase">
-                TEMPAD-84
+                TEMPAD-85
               </h1>
               <p className="text-[9px] opacity-70 italic">&quot;For All Time. Always.&quot;</p>
             </div>
@@ -593,7 +593,7 @@ export default function TvaTerminalPage() {
             {/* Screen footer bar */}
             <div className="border-t border-neutral-900 pt-1.5 mt-2 flex justify-between items-center text-[7.5px] opacity-40">
               <span>ESTADO BUFFER: SANO</span>
-              <span>TEMPAD-OS V84</span>
+              <span>TEMPAD-OS V85</span>
             </div>
 
           </div>

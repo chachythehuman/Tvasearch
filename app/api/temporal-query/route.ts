@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     const selectedInstructions = systemInstruction || defaultTvaInstructions;
 
     // --- INTENTO A ---
-    // Uses the model gemini-3.5-flash with Google Search Tool enabled for higher free tier quotas.
+    // Uses the model gemini-3.5-flash with standard LLM behavior (no search tools).
     try {
       // Simulate an Error 429 / Forced Fallback if requested from UI for testing
       if (forceFallback === true) {
@@ -44,50 +44,40 @@ export async function POST(req: NextRequest) {
         throw new Error("Simulated Quota Limit Exceeded (RESOURCE_EXHAUSTED / Code 429)");
       }
 
-      console.log("[TVA API] Iniciando INTENTO A: gemini-3.5-flash + Google Search Tool.");
+      console.log("[TVA API] Iniciando INTENTO A: gemini-1.5-flash.");
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: "gemini-1.5-flash",
         contents: prompt,
         config: {
           systemInstruction: selectedInstructions,
-          tools: [{ googleSearch: {} }]
         }
       });
-
-      // Extract search grounding details
-      const searchChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-      const sources = searchChunks
-        .map((chunk: any) => ({
-          title: chunk.web?.title || "Registro Temporal Extrapolado",
-          uri: chunk.web?.uri || "#"
-        }))
-        .filter((src: any) => src.uri !== "#");
 
       return NextResponse.json({
         success: true,
         text: response.text,
         attempt: "A",
-        sources: sources,
+        sources: [],
         timestamp: new Date().toISOString()
       });
 
     } catch (attemptAError: any) {
-      console.warn("[TVA API] Falló el INTENTO A con gemini-3.5-flash (Google Search Tool). Guardando reporte y activando plan de contingencia analógica.");
+      console.warn("[TVA API] Falló el INTENTO A con gemini-1.5-flash. Guardando reporte y activando plan de contingencia analógica.");
       console.error("[TVA API] Detalles del fallo A:", attemptAError?.message || attemptAError);
 
       const errorMessageText = attemptAError?.message || "Error desconocido";
 
       // --- INTENTO B (FALLBACK AUTOMÁTICO) ---
-      // Apunta directamente a 'gemini-3.5-flash' sin 'tools' o 'googleSearch'
+      // Apunta directamente a 'gemini-1.5-flash-8b' sin 'tools' o 'googleSearch'
       try {
-        console.log("[TVA API] Iniciando INTENTO B (Respaldo Analógico): gemini-3.5-flash (Sin herramientas externas).");
+        console.log("[TVA API] Iniciando INTENTO B (Respaldo Analógico): gemini-1.5-flash-8b (Sin herramientas externas).");
         
         const fallbackInstructions = 
           selectedInstructions + 
           "\n\n[DIRECTIVA DE EMERGENCIA TVA]: Comienza tu informe con una breve advertencia indicando que estás operando bajo el protocolo de respaldo cronológico analógico debido a saturación temporal de red.";
 
         const responseFallback = await ai.models.generateContent({
-          model: "gemini-3.5-flash",
+          model: "gemini-1.5-flash-8b",
           contents: prompt,
           config: {
             systemInstruction: fallbackInstructions
@@ -106,9 +96,16 @@ export async function POST(req: NextRequest) {
 
       } catch (attemptBError: any) {
         console.error("[TVA API] Fallo crítico: El INTENTO B también falló:", attemptBError);
+        const bErrorText = attemptBError?.message || String(attemptBError);
+        
+        let displayError = `FALLA MULTI-NIVEL CRÍTICA: Intento B de respaldo también falló. Motivo: ${bErrorText}`;
+        if (bErrorText.includes("429") || bErrorText.includes("Quota") || bErrorText.includes("RESOURCE_EXHAUSTED")) {
+          displayError = "ANOMALÍA TEMPORAL CRÍTICA (Error 429): La cuota de procesamiento de la TVA se ha agotado en todos los niveles. Múltiples eventos Nexus están sobrecargando la red central. Por favor, aguarde unos instantes antes de enviar una nueva consulta.";
+        }
+
         return NextResponse.json({
           success: false,
-          error: `FALLA MULTI-NIVEL CRÍTICA: Intento B de respaldo también falló. Motivo: ${attemptBError?.message || attemptBError}`
+          error: displayError
         }, { status: 500 });
       }
     }

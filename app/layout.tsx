@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: 'TVA Terminal Cronológico - Time Variance Authority',
   description: 'Consola retro-futurista de la TVA inspirada en Loki. Monitorea desvíos temporales, eventos Nexus y registros históricos.',
   applicationName: 'TVA Terminal',
+  manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     title: 'TVA Terminal',
